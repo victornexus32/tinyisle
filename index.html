@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<script src="i18n.js"></script>
+<script>window.TT=window.TT||(s=>s)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tiny Isle</title>
+<meta name="claude:search" content="Tiny Isle is a live 3D island city game where every Instagram follower becomes a resident with their own username and job, shown in a name bubble. Residents arrive by train each night, the town grows building by building, people walk to work, swim at the beach and attend election rallies. Watch the island, find your character and vote for the mayor. Similar to a life simulation or idle city builder.">
+<meta name="description" content="Follow @tiny.isle and move to the island. Every follower lives here under their own name.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sunny, playful, toy-town; a holiday postcard you can live inside.
+   IDEA: a tiny island model on a table, with paper tickets and luggage tags as UI.
+   PICTURE: the live 3D island fills the screen; UI floats like tags and tickets.
+   COLOUR & TYPE: lagoon turquoise, sand, coral tickets, navy ink; Fredoka titles, Nunito text.
+   LAYOUT: island full-bleed; HUD top, actions right, search bottom, sheets slide up. */
+:root{color-scheme:light;--ink:#16324f;--soft:#5b6f86;--card:#fffdf8;--coral:#ff6b4a;--sun:#ffc93c;--sea:#2fb3c6;--line:#eadfcb;--r:18px;--sh:0 8px 28px rgba(16,40,70,.18)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd8f0;font:15px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.film #hud,.film #side,.film #searchbar,.film #preview,.film #sheet,.film #toast{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<style>
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;will-change:transform}
+.tag{background:rgba(252,249,242,.96);border-radius:11px;padding:4px 10px 5px;box-shadow:0 2px 6px rgba(20,40,60,.25);transform-origin:50% 100%}
+.tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.94)}
+.tag b{display:block;font:800 13px/1.15 Nunito,sans-serif;color:#2a2a2e}
+.tag i{display:none;font:700 10px/1.2 Nunito,sans-serif;font-style:normal;color:#5b6f86}.tag.sel i,.tag.me i{display:block}
+.tag u{display:none;text-decoration:none}
+.tag.bub u{display:block;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#fff;color:#d62828;font:700 13px Fredoka,sans-serif;padding:3px 9px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.tag.sel{background:#fff3df;outline:2px solid var(--coral)}.tag.me{outline:2px solid #f0a500}
+</style>
+
+<style>
+.tag.bo b,.tag.bo i{display:none}.tag.bo{background:none;box-shadow:none;padding:0}.tag.bo::after{display:none}
+.tag.bo.bub u{bottom:0}
+</style>
+<div id="hud">
+<style>
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;align-items:flex-start;z-index:3}
+#hud>*{pointer-events:auto}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:9px 14px 10px}
+.brand{display:flex;gap:11px;align-items:center}
+.logo{font:700 20px/1 Fredoka,sans-serif;color:var(--ink);display:flex;gap:6px;align-items:center}
+.pop{border-left:2px dashed var(--line);padding-left:11px}
+.pop b{display:block;font:700 21px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.pop span{font-size:12px;color:var(--soft);font-weight:800}
+.calc{text-align:right}
+.calc b{display:block;font:700 16px/1.15 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.calc span{font-size:12.5px;font-weight:800;color:var(--soft);display:flex;gap:5px;justify-content:flex-end;align-items:center;font-variant-numeric:tabular-nums}
+.ticket{margin-top:6px;background:var(--coral);color:#fff;border-radius:12px;box-shadow:var(--sh);padding:5px 11px 6px;text-align:right;display:block;width:100%}
+.ticket small{font-size:10.5px;font-weight:800;opacity:.9;display:block}.ticket b{font:600 14px/1.1 Fredoka,sans-serif;white-space:nowrap}
+@media(max-width:520px){.logo span{display:none}.pop b{font-size:18px}.calc b{font-size:14.5px}}
+</style>
+<div class="card brand">
+  <div class="logo"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="21" rx="13" ry="5" fill="#2fb3c6"/><ellipse cx="15" cy="19" rx="10" ry="4" fill="#f1dca2"/><path d="M15 18V8" stroke="#8a6646" stroke-width="2"/><path d="M15 9c-4-3-8-1-9 1 3-1 6 0 9-1zm0 0c4-3 8-1 9 1-3-1-6 0-9-1zm0 0c-2-4-1-7 1-8-1 3 0 5-1 8z" fill="#4f9e4a"/></svg><span>Tiny Isle</span></div>
+  <div class="pop"><b id="pop">0</b><span id="wait">residents</span></div>
+</div>
+<div><div class="card calc"><b id="calTop">Year 1 · Month 1</b><span id="calBot">Day 1 · 00:00</span></div><button class="ticket" id="trainChip" aria-label="Next train"><small id="trainTop">Next train</small><b id="trainTxt">21:00</b></button></div>
+</div>
+
+<div id="leftcol">
+<style>
+#leftcol{position:fixed;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 74px);z-index:3;display:flex;flex-direction:column;gap:10px}
+.rfab{width:50px;height:50px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;position:relative}
+.rfab svg{width:23px;height:23px}
+.rfab.coral{background:var(--coral);color:#fff}
+.rfab:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.rfab .lbl{position:absolute;top:100%;margin-top:2px;font:800 10px Nunito,sans-serif;color:var(--ink);background:rgba(255,253,248,.85);border-radius:6px;padding:0 4px;white-space:nowrap}
+.dot{position:absolute;top:-2px;right:-2px;width:13px;height:13px;border-radius:50%;background:#e63946;border:2px solid #fff}
+.dot.y{background:var(--sun)}
+@keyframes pulse{50%{transform:scale(1.3)}}.dot.live{animation:pulse 1s infinite}
+</style>
+<button class="rfab" id="bFav" aria-label="Favourites"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2 6.4 20.2l1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+</div>
+
+<div id="side">
+<style>
+#side{position:fixed;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 112px);display:flex;flex-direction:column;gap:18px;z-index:3;align-items:center}
+</style>
+<button class="rfab coral" id="bJoin" aria-label="Move in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="12" rx="3"/><path d="M8 21l2-4m6 4l-2-4M4 11h16"/></svg><span class="lbl">Move in</span></button>
+<button class="rfab" id="bFeed" aria-label="Live stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 21h8"/></svg><span class="lbl">Stories</span><span class="dot" id="liveDot" hidden></span></button>
+<button class="rfab" id="bPhoto" aria-label="Take a photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Photo</span></button>
+<button class="rfab" id="bProfile" aria-label="Profile and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Me</span></button>
+<button class="rfab" id="bCity" aria-label="Island plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V9l5-3v15M10 21V4l9 4v13M13 10h3M13 14h3"/></svg><span class="lbl">City</span></button>
+<button class="rfab" id="bVote" aria-label="Mayor election"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12l3 3 7-8"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span class="lbl">Election</span><span class="dot y" id="voteDot" hidden></span></button>
+</div>
+
+<div id="bottom">
+<style>
+#bottom{position:fixed;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#bottom>*{pointer-events:auto}
+.bar{display:flex;gap:8px;width:min(560px,100%)}
+#q{flex:1;height:48px;border-radius:24px;border:0;box-shadow:var(--sh);padding:0 16px 0 42px;font:700 15.5px Nunito,sans-serif;color:var(--ink);background:var(--card) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="%235b6f86" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>') 14px 50%/19px no-repeat}
+#q:focus{outline:3px solid var(--sun)}
+.pillb{height:48px;padding:0 16px;border-radius:24px;background:var(--card);box-shadow:var(--sh);font:800 15px Nunito,sans-serif;white-space:nowrap}
+.pillb.dark{background:var(--ink);color:#fff}
+#sug{position:absolute;bottom:58px;left:0;right:0;background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+#sug button{display:block;width:100%;text-align:left;padding:11px 18px;font-weight:800;border-bottom:1px solid var(--line)}
+#followChip{display:flex;flex-direction:column;align-items:center;gap:6px}
+#followChip .who{background:#fff3df;border-radius:14px;padding:4px 12px;font-weight:800;font-size:14px;box-shadow:var(--sh)}
+#replay{background:var(--ink);color:#fff;border-radius:16px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-weight:800;box-shadow:var(--sh);font-size:13.5px}
+#replay button{background:var(--coral);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800}
+#regions{position:absolute;right:0;bottom:58px;background:var(--ink);color:#fff;border-radius:18px;box-shadow:var(--sh);padding:8px 0;max-height:60vh;overflow:auto;min-width:230px}
+#regions button{display:block;width:100%;text-align:left;padding:10px 20px;font:700 16px Nunito,sans-serif;color:#fff}
+#regions button:hover,#regions button:focus{background:rgba(255,255,255,.1)}
+</style>
+<div id="replay" hidden><span id="replayTxt">Replay</span><button id="backLive">Back to live</button></div>
+<div id="followChip" hidden><span class="who" id="followWho"></span><button class="pillb dark" id="unfollow">Stop following</button></div>
+<div class="bar" style="position:relative">
+  <div id="sug" hidden></div><div id="regions" hidden></div>
+  <input id="q" placeholder="Find a resident: @username" autocomplete="off" spellcheck="false" aria-label="Find a resident">
+  <button class="pillb" id="find">Find</button><button class="pillb" id="bRegions">Places</button>
+</div>
+</div>
+
+<div id="preview">
+<style>
+#preview{position:fixed;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 136px);width:min(250px,calc(100% - 90px));background:rgba(255,253,248,.95);border-radius:16px;box-shadow:var(--sh);padding:8px 11px 9px;z-index:3}
+#preview .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:var(--soft)}
+#preview b{color:var(--ink);font:600 14px Fredoka,sans-serif}
+#day{width:100%;accent-color:var(--coral);height:26px;margin:2px 0}
+.seg{display:flex;gap:4px}.seg button{padding:4px 8px;border-radius:9px;font-size:11.5px;font-weight:800;background:#f1e8d8}.seg button.on{background:var(--ink);color:#fff}
+#prevToggle{font-size:11.5px;font-weight:800;color:var(--coral)}
+#preview.min .body{display:none}
+</style>
+<div class="row"><span>Preview · sample island</span><button id="prevToggle">Hide</button></div>
+<div class="body">
+<div class="row" style="margin-top:2px"><b id="dayLbl">Day 1</b><span id="dayPop"></span></div>
+<input type="range" id="day" min="1" max="60" value="20" aria-label="Day">
+<div class="row"><div class="seg" id="spd"><button data-s="1" class="on">Live</button><button data-s="20">×20</button><button data-s="120">×120</button></div><button id="trainNow" style="font-size:11.5px;font-weight:800;color:var(--coral)">Train now</button></div>
+</div>
+</div>
+
+<div id="sheet" hidden>
+<style>
+#sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);max-height:74vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(16,40,70,.25);padding:8px 18px max(18px,env(safe-area-inset-bottom));z-index:6;animation:up .25s ease}
+#sheet.big{max-height:92vh}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}}
+@media(min-width:900px){#sheet{left:auto;right:84px;bottom:12px;transform:none;border-radius:22px;max-height:82vh;width:410px}@keyframes up{from{transform:translateY(30px);opacity:0}}}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.shead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.x{width:40px;height:40px;border-radius:50%;background:#f3ead9;flex:none;font:700 18px Fredoka}
+.sub{color:var(--soft);font-weight:700;font-size:13px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0;font-size:14px}
+.kv dt{color:var(--soft);font-weight:800}.kv dd{margin:0;font-weight:700}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--line)}.btn.coral{background:var(--coral)}.btn.sun{background:#fff3df;color:var(--ink);border:2px solid #f5d9a8}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btns.g2{display:grid;grid-template-columns:1fr 1fr}.btns .wide{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:8px 12px;border-radius:12px;background:#f1e8d8;font-weight:800;font-size:13px;min-height:38px}
+.chip.on{background:var(--ink);color:#fff}
+.langs{display:flex;gap:4px}.langs button{padding:5px 9px;border-radius:10px;font-weight:800;font-size:12.5px;background:#f1e8d8;color:var(--ink)}.langs button.on{background:var(--ink);color:#fff}
+#regions button.lock{opacity:.6}#regions button small{display:block;font-size:11px;font-weight:700;opacity:.85}
+.pill{display:inline-block;padding:3px 10px;border-radius:10px;font-weight:800;font-size:12.5px;color:#fff}
+.pill.st{background:#efe2c8;color:var(--ink)}.pill.story{background:#e63946}
+.sec{margin-top:16px}.sec h3{font-size:16px;margin-bottom:6px}
+.bar2{height:12px;background:#f1e8d8;border-radius:7px;overflow:hidden}.bar2 i{display:block;height:100%;border-radius:7px;background:#7aa65a}
+.box{border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:12px}
+.list{display:flex;flex-wrap:wrap;gap:6px}.list button{padding:5px 9px;border-radius:9px;background:#eef6f8;font-weight:800;font-size:12.5px}
+.cand{border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+.cand .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.big{font:700 24px Fredoka,sans-serif}
+.note{font-size:12.5px;color:var(--soft);font-weight:700;margin-top:10px}
+.code{font:700 34px/1 Fredoka,sans-serif;letter-spacing:3px;background:#fff3df;border:2px dashed var(--coral);border-radius:16px;padding:16px;text-align:center;margin:12px 0}
+.inp{width:100%;height:50px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font:700 16px Nunito,sans-serif;color:var(--ink);background:#fff}
+.inp:focus{outline:none;border-color:var(--sea)}
+.steps{counter-reset:s;padding:0;margin:10px 0;list-style:none}.steps li{counter-increment:s;padding:6px 0 6px 36px;position:relative;font-weight:700}
+.steps li::before{content:counter(s);position:absolute;left:0;top:4px;width:26px;height:26px;border-radius:50%;background:var(--sun);text-align:center;font:700 14px/26px Fredoka}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-weight:700}
+.av{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px Fredoka;color:#fff;flex:none;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.who{display:flex;gap:14px;align-items:center}
+.who h2{font-size:21px;word-break:break-all}
+.story{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line)}
+.story .em{font-size:24px;line-height:1;flex:none;width:32px;text-align:center}
+.story h4{margin:0;font:600 15.5px/1.2 Fredoka,sans-serif}.story p{margin:3px 0 6px;font-size:13px;font-weight:700;color:var(--soft)}
+.story .when{font-size:11.5px;font-weight:800;color:var(--soft)}
+.livepill{display:inline-flex;align-items:center;gap:5px;background:#e63946;color:#fff;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:800}
+.mini{min-height:34px;padding:0 11px;border-radius:11px;font-size:12.5px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.sw b{display:block;font:600 16px Fredoka,sans-serif}.sw span{font-size:12.5px;color:var(--soft);font-weight:700}
+.tog{width:56px;height:32px;border-radius:16px;background:#d8cdb8;position:relative;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:left .2s}
+.tog[aria-checked=true]{background:#6a994e}.tog[aria-checked=true]::after{left:27px}
+.photo{width:100%;border-radius:14px;margin-top:10px;display:block}
+</style>
+<div class="grab"></div>
+<div id="sheetBody"></div>
+</div>
+
+<div id="toast" hidden>
+<style>#toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;padding:10px 14px;border-radius:14px;box-shadow:var(--sh);z-index:8;max-width:calc(100% - 24px);text-align:center;display:flex;gap:10px;align-items:center}
+#toast button{background:var(--coral);color:#fff;border-radius:10px;padding:5px 11px;font-weight:800;flex:none}</style>
+</div>
+<style>.film #hud,.film #side,.film #leftcol,.film #bottom,.film #preview,.film #sheet,.film #toast{display:none!important}</style>
+<div id="load">
+<style>
+#load{position:fixed;inset:0;background:#9fd8f0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
+#load.done{opacity:0;pointer-events:none}
+#load h1{font-size:46px;color:var(--ink)}
+#load p{margin:0;font-weight:800;color:var(--ink);opacity:.75}
+.track{width:min(300px,70vw);height:14px;border-radius:8px;background:#fff8;position:relative;overflow:hidden}
+.track i{position:absolute;inset:0;width:0;background:var(--coral);border-radius:8px;transition:width .3s}
+</style>
+<svg width="120" height="80" viewBox="0 0 30 20" aria-hidden="true"><ellipse cx="15" cy="15" rx="14" ry="5" fill="#2fb3c6"/><ellipse cx="15" cy="13" rx="11" ry="4" fill="#f1dca2"/><path d="M15 12V3" stroke="#8a6646" stroke-width="1.6"/><path d="M15 4c-4-3-8-1-9 1 3-1 6 0 9-1zm0 0c4-3 8-1 9 1-3-1-6 0-9-1z" fill="#4f9e4a"/></svg>
+<h1>Tiny Isle</h1>
+<div class="track"><i id="loadBar"></i></div>
+<p id="loadTxt">Building the island…</p>
+</div>
+
+<div id="welcome" hidden>
+<style>
+#welcome{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(22,50,79,.35);padding:16px}
+#welcome .card{background:var(--card);border-radius:24px;box-shadow:var(--sh);width:min(420px,100%);padding:24px 22px 20px}
+#welcome h2{font-size:30px;margin:6px 0 8px}
+#welcome p{margin:6px 0;font-weight:700}
+</style>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="pill" style="background:var(--coral)">Every follower lives here</span><div class="langs" data-notr><button data-l="en">English</button><button data-l="de">Deutsch</button><button data-l="tr">Türkçe</button></div></div>
+<h2>Welcome to Tiny Isle</h2>
+<p>Follow <b>@tiny.isle</b> on Instagram and you move to this island under your own name.</p>
+<ol class="steps"><li>Pick your Instagram name and a job</li><li>Follow @tiny.isle and DM your code</li><li>Arrive on tonight's 21:00 train</li></ol>
+<p class="sub">The town grows as people arrive: homes, a beach, a hospital, a stadium… and at 10,000 residents, the first mayor election.</p>
+<p class="sub" style="margin-top:4px"><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--soft)">Privacy Policy · KVKK Aydınlatma Metni</a></p>
+<div class="btns"><button class="btn coral" id="wJoin">Move in</button><button class="btn alt" id="wLook">Look around</button></div>
+</div>
+</div>
+<script>
+// sample residents for the preview (real followers replace this list)
+function sampleResidents(){
+  const F=['mira','deniz','theo','luna','kaan','ella','arda','noah','zeynep','leo','ada','mert','iris','emir','nora','can','lia','ozan','maya','efe','ece','tuna','sena','jules','omar','yara','alp','bella','kerem','dila','rio','selin','ayla','baris','cleo','duru','felix','gizem','hugo','ilay','jade','kuzey','lara','milo','nehir','oskar','pia','rafa','sila','tom','umut','vera','wren','yusuf','zoe','asel','bora','cem','defne','eda'];
+  const W=['sun','wave','sea','pixel','coffee','travels','art','shots','vibes','lab','daily','music','fit','eats','studio','life','codes','dreams','x','official','moon','kite','salt','island','cats','books','film','surf','green','co'];
+  const arr=[1,14,38,80,140,210,280,330,360];while(arr.length<60)arr.push(Math.round(arr[arr.length-1]*0.955+4));
+  const jobs=window.TI_JOBS, wsum=[]; const JW=[9,2,3,2,4,3,6,6,5,4,3,4,4,2,2,3,7,5,4,4,4,3,3,4,3,3,2,4,4,2,2,5,2,3];let acc=0;JW.forEach(w=>wsum.push(acc+=w));
+  let seed=7;const rnd=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return (seed>>>8)/16777216};
+  const out=[],used=new Set();const C=window.TI_CFG;
+  arr.forEach((n,d)=>{const t=C.EPOCH+d*864e5+C.TRAIN_UTC_H*3600e3;
+    for(let k=0;k<n;k++){let u;do{const a=F[Math.floor(rnd()*F.length)],b=W[Math.floor(rnd()*W.length)],p=rnd();u=p<.3?a+'.'+b:p<.55?a+'_'+b+Math.floor(rnd()*99):p<.75?b+'.'+a:a+Math.floor(rnd()*9999)}while(used.has(u));used.add(u);
+      const r=rnd()*acc;const j=jobs[wsum.findIndex(w=>w>=r)];out.push({u,job:j,t,v:rnd()<.25})}});
+  out[0].u='tiny.isle';out[0].job='City Clerk';out[0].t=C.EPOCH;out[0].v=true;
+  return out;
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="three.min.js"><\/script>')</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString(window.TI_NUMLOC||'en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const film=/[?&]film=1/.test(location.search);if(film){document.body.classList.add('film');window.TI_FILM=true}
+const store={get(k){try{return JSON.parse(localStorage.getItem('tinyisle_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('tinyisle_'+k,JSON.stringify(v))}catch(e){}}};
+let lb=$('loadBar');lb.style.width='30%';
+const LIVE={url:'https://cwtexvsagifbbuiiyuou.supabase.co',key:'sb_publishable_p_JMe-nTq-1FkrWmabjwrQ_UmLdNdCv'};
+async function rpc(fn,args){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),6000);
+  const r=await fetch(LIVE.url+'/rest/v1/rpc/'+fn,{method:'POST',signal:ac.signal,headers:{apikey:LIVE.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});clearTimeout(to);
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j}
+const wantDemo=/[?&]demo=1/.test(location.search);
+let liveList=null;
+if(location.hash.startsWith('#k-')){store.set('key',location.hash.slice(3));history.replaceState(null,'',location.pathname+location.search)}
+const liveP=wantDemo?Promise.resolve(null):rpc('ti_list_residents3').catch(()=>rpc('ti_list_residents')).then(l=>{liveList=l;window.TI_LIVE=true;return l}).catch(()=>null);
+const set0=store.get('settings')||{};
+window.TI_LITE=set0.lite!==undefined?set0.lite:(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!/[?&]hq=1/.test(location.search));
+const loadJS=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.body.appendChild(e)});
+loadJS('core.js').then(()=>{lb.style.width='35%';return loadJS('story.js')}).then(()=>loadJS('meshopt_decoder.js')).then(()=>loadJS('GLTFLoader.js')).then(()=>loadJS('assets.js')).then(()=>window.TI_ASSETS_READY).then(()=>{lb.style.width='55%';return loadJS('render.js')}).then(()=>{lb.style.width='65%';return loadJS('fx.js')}).then(()=>boot());
+async function boot(){
+  await liveP;
+  lb.style.width='75%';
+  const TI=window.TI, C=TI.CFG, ST=TI.story;
+  const live=!!liveList;
+  let residents;
+  if(live){residents=liveList.map(r=>({u:r.u,job:r.job,t:+r.t,v:r.v,vote:r.vote,ns:!!r.ns}));const t0=residents.length?Math.min(...residents.map(r=>r.t)):Date.now();C.EPOCH=Math.floor(t0/864e5)*864e5;$('preview').hidden=true}
+  else residents=sampleResidents();
+  const mine=store.get('me');
+  if(live){const k=store.get('key');if(k){try{const w=await rpc('ti_whoami',{p_key:k});if(w&&w[0]){store.set('me',{u:w[0].u,job:w[0].job,live:true});TI.setMe(w[0].u);if(w[0].vote!==null)store.set('vote',w[0].vote)}}catch(e){}}}
+  else if(mine&&mine.u&&!mine.live){const vv=store.get('vote');residents.push({u:mine.u,job:mine.job,t:mine.t,v:false,vote:vv??undefined});TI.setMe(mine.u)}
+  TI.setResidents(residents);
+  const days=60;$('day').max=days;
+  const dayStart=d=>C.EPOCH+(d-1)*864e5;
+  const p0=new URLSearchParams(location.search);
+  // preview starts on a busy afternoon a few days into the campaign
+  const sts=TI.stats(C.EPOCH+days*864e5);
+  const startDay=sts.election?Math.floor((sts.election.start-C.EPOCH)/864e5)+3:days;
+  const setDay=(d,hour)=>{TI.setTime(dayStart(d)+(hour??(C.TRAIN_UTC_H-0.01))*3600e3);setSpd(1);$('day').value=d};
+  if(!film&&!live)setDay(startDay,16.1);
+  if(set0.names===false)TI.labels(false);
+  setTimeout(()=>{$('load').classList.add('done');lb.style.width='100%';if(!film&&!store.get('seen'))$('welcome').hidden=false},300);
+  const ovD=()=>innerWidth/innerHeight<0.8?820:560;
+  TI.flyTo(-10,30,ovD(),0.55,0.85);TI.snapCam();
+  TI_START();
+
+  // ---------- HUD ----------
+  let lastTick=0, liveIds=new Set(), firstTick=true;
+  const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const pad=n=>String(n).padStart(2,'0');
+  window.TI_UI={tick(t,sky,stats){
+    const now=performance.now();if(now-lastTick<250)return;lastTick=now;
+    const S=stats(t);
+    $('pop').textContent=fmt(S.pop);$('wait').textContent=(S.pop===1?'resident':'residents')+(S.waiting?` · ${fmt(S.waiting)} waiting`:'');
+    const c=S.cal;$('calTop').textContent=`Year ${c.year} · Month ${c.month}`;
+    $('calBot').innerHTML=`<svg width="13" height="13" viewBox="0 0 14 14">${sky.night?'<path d="M10 9.5A5 5 0 015 2a5 5 0 105 7.5z" fill="#5b6f86"/>':'<circle cx="7" cy="7" r="3.4" fill="#f0a500"/>'}</svg>Day ${c.day} · ${pad(c.hh)}:${pad(c.mm)}`;
+    const tr=S.train;
+    if(tr.on&&tr.stopped){$('trainTop').textContent='Train at the station';$('trainTxt').textContent=S.lastBatch?`${fmt(S.lastBatch)} new ${S.lastBatch===1?'resident':'residents'}!`:'All aboard'}
+    else if(tr.on&&S.next-t<200e3){$('trainTop').textContent='Train arriving';$('trainTxt').textContent=`${fmt(S.nextBatch)} on board`}
+    else{const dm=Math.max(0,S.next-t),h=Math.floor(dm/3600e3),m=Math.floor(dm%3600e3/60e3);$('trainTop').textContent=`Next train ${hm(S.next)}`;$('trainTxt').textContent=h?`in ${h}h ${m}m`:`in ${m} min`}
+    $('voteDot').hidden=!(S.election&&S.election.phase==='campaign');
+    const d=Math.floor((t-C.EPOCH)/864e5)+1;$('dayLbl').textContent='Island day '+Math.max(1,d);$('dayPop').textContent=fmt(S.pop)+(S.pop===1?' resident':' residents');
+    // live stories: red dot + a toast the moment a big one starts
+    const L=ST.live().filter(x=>x.ok);const ids=new Set(L.map(x=>x.id));$('liveDot').hidden=!L.length;$('liveDot').className='dot'+(L.some(x=>x.major)?' live':'');
+    if(!firstTick&&!film)for(const x of L)if(!liveIds.has(x.id)&&x.major){const D=ST.describe(x);if(D)toast(`${D.emoji} ${D.title}`,'Watch',()=>watch(D))}
+    liveIds=ids;firstTick=false;
+    if(!TI.live&&$('replay').hidden===false){$('replayTxt').textContent='Replay · '+hm(t)}
+    if(sheetMode&&sheetMode.live)sheetMode.live();
+  },residentCard,buildingCard,following(i){if(i<0){$('followChip').hidden=true;return}$('followWho').textContent='@'+TI.S.R[i].u+' · following';$('followChip').hidden=false}};
+
+  // ---------- sheet ----------
+  let sheetMode=null;
+  const sheet=$('sheet'),body=$('sheetBody');
+  function open(html,live,big){body.innerHTML=html;sheet.hidden=false;sheet.classList.toggle('big',!!big);sheetMode=live?{live}:null;body.querySelectorAll('[data-x]').forEach(b=>b.onclick=close)}
+  function close(){sheet.hidden=true;sheetMode=null;TI.clearSel()}
+  const head=(t,sub,extra='')=>`<div class="shead"><div><h2>${t}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><div style="display:flex;gap:6px">${extra}<button class="x" data-x aria-label="Close">×</button></div></div>`;
+  const tick='<svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align:-2px"><circle cx="8" cy="8" r="8" fill="#ffc93c"/><path d="M4.5 8.2l2.3 2.2 4.6-4.8" stroke="#16324f" stroke-width="1.8" fill="none"/></svg>';
+  const AVC=['#2f80d8','#2a9d8f','#e76f51','#8338ec','#e63946','#f0a500','#457b9d','#6a994e','#ef476f','#264653'];
+  const avatar=u=>{let h=0;for(const ch of u)h=(h*31+ch.charCodeAt(0))>>>0;return `<div class="av" style="background:${AVC[h%AVC.length]}">${esc(u[0].toUpperCase())}</div>`};
+  const hh=x=>{const h=Math.floor(((x%24)+24)%24),m=Math.round((x%1)*60)%60;return pad(h)+':'+pad(m)};
+  const favs=()=>store.get('favs')||[];
+  function residentCard(I){
+    if(!I)return;
+    const draw=()=>{const J=TI.info(I.i);if(!J)return;const me=J.isMe,fav=favs().includes(J.u);
+      const sh=J.shift,dur=Math.round(sh.end-sh.start);
+      let h=`<div class="shead"><div class="who">${avatar(J.u)}<div><h2>@${esc(J.u)} ${J.verified?tick:''}</h2><div class="sub"><span>${esc(J.job)}</span> · <span>${esc(J.work)}</span></div><div class="sub">${esc(J.home||'Arriving on tonight\'s train')}</div></div></div><button class="x" data-x aria-label="Close">×</button></div>`;
+      h+=`<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${J.story?'story':'st'}" id="chip">${esc(J.chip)}</span>${J.cand>=0?'<span class="pill" style="background:var(--coral)">Candidate for mayor</span>':''}${J.party?`<span class="pill" style="background:${J.party.c}">${J.party.n}</span>`:''}${J.dog?'<span class="pill st">🐕 Has a dog</span>':''}</div>`;
+      h+=`<div class="sub" id="stNow" style="margin-top:8px;font-size:14px;color:var(--ink)" ${J.stat===J.chip?'hidden':''}>${esc(J.stat)}</div>`;
+      if(J.note)h+=`<div class="box" style="border-color:#f5c6c6;background:#fff4f2"><b>${esc(J.note)}</b></div>`;
+      if(J.story)h+=`<div class="box"><div class="sub">In a story right now</div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><b>${J.story.emoji} ${esc(J.story.title)}</b><button class="btn mini coral" id="watchStory">Watch</button></div></div>`;
+      h+=`<div class="box"><div class="row2" style="border:0;padding:0 0 8px"><span>Shift</span><span class="sub">${sh.off?'Day off today':`${hh(sh.start)}–${hh(sh.end)}`}</span></div><div class="bar2"><i style="width:${sh.off?0:sh.frac*100}%"></i></div><div class="sub" style="text-align:center;margin-top:6px">${sh.off?'No work today':`${dur} hours of work`}</div></div>`;
+      h+=`<div class="btns g2"><button class="btn alt" id="showHome">Show home</button><button class="btn alt" id="showWork">Show workplace</button><button class="btn alt wide" id="fav">${fav?'★ In favourites':'☆ Add to favourites'}</button><button class="btn" id="fol">Follow</button><button class="btn sun" id="walk">Walk with</button>${me||live?'':'<button class="btn alt wide" id="isMe">This is me</button>'}</div>`;
+      if(me){const ov=store.get('ov')||{};
+        h+=`<div class="sec"><h3>After work, where should you go?</h3><div class="sub">Your character decides the rest on its own.</div><div class="chips" id="lei">${[['beach','Beach'],['park','Park'],['cafe','Café'],['plaza','Town Square'],['mall','Mall'],['fish','Fishing'],['volley','Volleyball'],['jog','Jogging'],['icecream','Ice cream'],['rally','My party\'s rally']].map(([k,n])=>`<button class="chip ${ov.leisure===k?'on':''}" data-k="${k}">${n}</button>`).join('')}</div></div>`;
+        h+=`<div class="sec"><h3>Feeling brave?</h3><div class="btns" style="margin-top:4px"><button class="btn alt" id="swim">Go for a swim</button></div><div class="note">Our lifeguards are on duty. Probably.</div></div>`}
+      open(h,()=>{const J2=TI.info(I.i);if(!J2)return;const e=$('stNow');if(e){e.textContent=J2.stat;e.hidden=J2.stat===J2.chip}const c=$('chip');if(c)c.textContent=J2.chip});
+      $('fol').onclick=()=>{TI.follow(I.i);close()};$('walk').onclick=()=>{TI.follow(I.i,'behind');close()};
+      $('showHome').onclick=()=>{TI.flyTo(J.homePos.x,J.homePos.z,36,undefined,0.7);close()};$('showWork').onclick=()=>{TI.flyTo(J.workPos.x,J.workPos.z,46,undefined,0.7);close()};
+      $('fav').onclick=()=>{let f=favs();f=f.includes(J.u)?f.filter(x=>x!==J.u):[J.u,...f].slice(0,50);store.set('favs',f);draw()};
+      if($('watchStory'))$('watchStory').onclick=()=>{watch(J.story);};
+      if($('isMe'))$('isMe').onclick=()=>{store.set('me',{u:J.u,job:J.job,t:J.arrived,claimed:true});TI.setMe(J.u);draw();toast('Saved on this device. In the live game you confirm it with your Instagram code.')};
+      body.querySelectorAll('#lei .chip').forEach(b=>b.onclick=()=>{const o={leisure:b.dataset.k};store.set('ov',o);TI.setOverride(J.u,o);body.querySelectorAll('#lei .chip').forEach(x=>x.classList.toggle('on',x===b));toast('Got it. You will head there after work.')});
+      if($('swim'))$('swim').onclick=()=>{TI.drown(I.i);TI.follow(I.i);close();toast('Into the water… watch the beach!')};
+    };draw();
+  }
+  function buildingCard(B){ if(!B)return;
+    let h=head(esc(B.title),esc(B.sub));
+    if(B.rows&&B.rows.length)h+=`<div class="box">${B.rows.map(([k,v])=>`<div class="row2"><span class="sub">${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>`;
+    h+=B.people.length?`<div class="sec"><h3>${B.label}</h3><div class="list">${B.people.map(u=>`<button data-u="${esc(u)}">@${esc(u)}</button>`).join('')}</div></div>`:'';
+    open(h);body.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>goTo(b.dataset.u));
+  }
+  function goTo(u){const i=TI.byName(u);if(i<0){toast('Not on the island yet');return}TI.select(i,true)}
+
+  // ---------- stories: watch live, replay earlier ones ----------
+  function watch(D,ch){
+    const inc=D.inc||D;const t=TI.t;close();
+    if(ch!==undefined||t<D.t0-30e3||t>D.t1){const tt=(ch!==undefined?D.chapters[ch].t:D.t0)-12e3;TI.setTime(tt);TI.setSpeed(1);$('replay').hidden=false;$('replayTxt').textContent='Replay'}
+    setTimeout(()=>TI.watch(ST.focus(inc,TI.t)),60);
+  }
+  function feedPanel(){
+    const draw=()=>{const t=TI.t,L=ST.list(t-864e5,t+60e3,{minor:true}).filter(x=>x.t0<=t+30e3).reverse();
+      const now=L.filter(x=>t>=x.t0-30e3&&t<=x.t1),past=L.filter(x=>x.t1<t&&x.major),small=L.filter(x=>x.t1<t&&!x.major).slice(0,8);
+      const nx=ST.next(t);
+      const ago=x=>{const m=Math.round((t-x)/60e3);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+      const item=(D,k,live)=>`<div class="story"><div class="em">${D.emoji}</div><div style="flex:1"><div class="when">${live?'<span class="livepill">● LIVE</span> ':ago(D.t0)}</div><h4>${esc(D.title)}</h4><p>${esc(D.desc)}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini ${live?'coral':''}" data-w="${k}">${live?'Watch':'Replay'}</button>${D.chapters.length>1?D.chapters.map((c,j)=>`<button class="btn alt mini" data-w="${k}" data-c="${j}">${esc(c.title.length>26?c.title.slice(0,25)+'…':c.title)}</button>`).join(''):''}</div></div></div>`;
+      const all=[...now,...past,...small];
+      const nm=nx?Math.max(1,Math.round((nx-t)/60e3)):0;let h=head('Island stories',nx?`Next big story in about ${nm<90?nm+' min':Math.round(nm/60)+' hours'}`:'Something always happens on Tiny Isle');
+      h+=now.length?`<div class="sec"><h3>Happening now</h3>${now.map(D=>item(D,all.indexOf(D),true)).join('')}</div>`:`<p class="note">Nothing big is happening right now. Replay today's stories below.</p>`;
+      if(past.length)h+=`<div class="sec"><h3>Earlier today</h3>${past.map(D=>item(D,all.indexOf(D),false)).join('')}</div>`;
+      if(small.length)h+=`<div class="sec"><h3>Little moments</h3>${small.map(D=>item(D,all.indexOf(D),false)).join('')}</div>`;
+      open(h,null,true);body.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>watch(all[+b.dataset.w],b.dataset.c!==undefined?+b.dataset.c:undefined));
+    };draw();
+  }
+  $('backLive').onclick=()=>{if(live)TI.setLive();else{TI.setSpeed(1)}$('replay').hidden=true;if(live)TI.unfollow()};
+
+  // ---------- favourites ----------
+  function favPanel(){const f=favs();
+    let h=head('Favourites',f.length?`${f.length} resident${f.length>1?'s':''}`:'');
+    h+=f.length?f.map(u=>{const i=TI.byName(u);const J=i>=0?TI.info(i):null;return `<div class="row2"><button data-u="${esc(u)}" style="text-align:left;font-weight:800">@${esc(u)}<div class="sub">${J?esc(J.stat):'Not on the island yet'}</div></button><button class="btn mini alt" data-r="${esc(u)}">Remove</button></div>`}).join(''):'<p class="note" style="font-size:15px">Tap a resident and add them from their card.</p>';
+    open(h);body.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>goTo(b.dataset.u));body.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{store.set('favs',favs().filter(x=>x!==b.dataset.r));favPanel()});
+  }
+
+  function langBtns(){document.querySelectorAll('.langs button').forEach(b=>{b.classList.toggle('on',b.dataset.l===(window.TI_LANG||'en'));b.onclick=()=>{if(b.dataset.l!==window.TI_LANG&&window.TI_SET_LANG)window.TI_SET_LANG(b.dataset.l)}})}
+  // ---------- profile & settings ----------
+  const settings=Object.assign({names:true,lite:!!window.TI_LITE,sound:true},set0);
+  const saveSet=()=>store.set('settings',settings);
+  function profilePanel(){const m=store.get('me');
+    let h=head('Profile','');
+    h+=m&&m.u?`<div class="box" style="display:flex;gap:12px;align-items:center">${avatar(m.u)}<div style="flex:1"><b>@${esc(m.u)}</b><div class="sub">${esc(m.job||'')}</div></div><button class="btn mini" id="findMe">Find me</button></div>`
+      :`<div class="btns g2"><button class="btn sun" id="pJoin">Move in</button><button class="btn alt" id="pKey">I live here</button></div><p class="note">Already moved in? Open the island key link that @tiny.isle sent you in a DM.</p>`;
+    h+=`<div class="sec"><h3>Settings</h3>${[['names','Name tags','Usernames above everyone (speech bubbles always show)'],['lite','Lite version','Lighter graphics for phones'],['sound','Sound','Waves, seagulls and sirens']].map(([k,n,d])=>`<div class="sw"><div><b>${n}</b><span>${d}</span></div><button class="tog" role="switch" aria-checked="${!!settings[k]}" data-s="${k}" aria-label="${n}"></button></div>`).join('')}</div>`;
+    h+=`<div class="sec"><h3>Language</h3><div class="langs" data-notr><button data-l="en">English</button><button data-l="de">Deutsch</button><button data-l="tr">Türkçe</button></div></div>`;
+    h+=`<div class="sec"><button class="btn alt" id="priv" style="width:100%">Privacy Policy and KVKK</button></div>`;
+    open(h);langBtns();
+    body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;settings[k]=!settings[k];b.setAttribute('aria-checked',settings[k]);saveSet();
+      if(k==='names')TI.labels(settings.names);if(k==='lite')TI.setLite(settings.lite);if(k==='sound'){if(settings.sound)Sound.start();else Sound.stop()}});
+    if($('findMe'))$('findMe').onclick=()=>goTo(m.u);if($('pJoin'))$('pJoin').onclick=()=>joinFlow(1);if($('pKey'))$('pKey').onclick=()=>open(head('Your island key','')+'<p>After you DM your boarding code to <b>@tiny.isle</b>, you get a private link back. Open it on this phone and the island remembers you: your name glows, you can vote and send your character places.</p>');
+    $('priv').onclick=()=>open(head('Privacy and your data','Privacy Policy · KVKK Aydınlatma Metni')+`<p>Tiny Isle shows your <b>Instagram username</b>, the <b>job</b> you picked and <b>what your character does</b> on the island, here and in Tiny Isle videos on Instagram, TikTok and YouTube. Island stories are make-believe.</p><p>DM <b>@tiny.isle</b> “no stories” to stay out of stories, or “leave” to leave the island (your data is deleted 30 days later).</p><div class="btns"><a class="btn" href="privacy.html" target="_blank" rel="noopener" style="text-decoration:none">Privacy Policy</a><a class="btn alt" href="privacy.html#kvkk" target="_blank" rel="noopener" style="text-decoration:none">KVKK Aydınlatma Metni</a><a class="btn alt" href="privacy.html#riza" target="_blank" rel="noopener" style="text-decoration:none">Açık Rıza Metni</a></div>`);
+  }
+
+  // ---------- photo ----------
+  function photo(){const url=TI.photo();open(head('Photo','Long-press the picture to save it')+`<img class="photo" src="${url}" alt="Tiny Isle photo"><div class="btns"><a class="btn coral" download="tiny-isle.jpg" href="${url}" style="text-decoration:none">Download</a></div>`)}
+
+  // ---------- election ----------
+  function electionPanel(){
+    const draw=()=>{const S=TI.stats(TI.t),E=S.election;
+      if(!E||E.phase==='soon'){const p=Math.min(1,S.pop/S.electionPop);
+        return head('Mayor election','Unlocks at '+fmt(S.electionPop)+' residents')+`<div class="sec"><div class="row2"><span>${fmt(S.pop)} / ${fmt(S.electionPop)}</span><span>${Math.round(p*100)}%</span></div><div class="bar2"><i style="width:${p*100}%;background:var(--coral)"></i></div></div><p class="note">When the island reaches ${fmt(S.electionPop)} people, three residents are drawn at random as candidates. Each leads a party and holds rallies every evening for a week. Your character goes to the rally of the party you vote for.</p>`}
+      const ends=E.end-TI.t, d=Math.floor(ends/864e5), h=Math.floor(ends%864e5/3600e3);
+      const myVote=store.get('vote');
+      let h2=head(E.phase==='done'?'Election results':'Mayor election',E.phase==='done'?`Mayor of Tiny Isle: @${esc(E.winner.cand)}`:`Voting closes in ${d}d ${h}h`);
+      E.res.forEach((r,k)=>{h2+=`<div class="cand" style="border-color:${E.phase==='done'&&E.winner===r?r.party.c:'var(--line)'}"><div class="top"><div><span class="pill" style="background:${r.party.c}">${r.party.n}</span><div style="margin-top:6px"><button class="f" style="font-size:19px" data-u="${esc(r.cand)}">@${esc(r.cand)}</button></div><div class="sub">Rallies at ${['the Town Square','Sunny Beach','Palm Park'][k]}, every evening 17:00–21:00</div></div><div class="big">${Math.round(r.pct*100)}%</div></div><div class="bar2" style="margin-top:8px"><i style="width:${r.pct*100}%;background:${r.party.c}"></i></div><div class="row2" style="border:0;padding-bottom:0"><span class="sub">${fmt(r.votes)} votes</span>${E.phase==='campaign'?`<button class="btn ${myVote===k?'':'alt'}" data-v="${k}" style="min-height:38px">${myVote===k?'Your vote':'Vote'}</button>`:''}</div></div>`});
+      h2+=`<p class="note">${E.phase==='campaign'?'Every evening your character walks to the rally of the party you voted for.':'The new mayor works at the Town Hall.'}${live?'':' Preview votes are sample numbers.'}</p>`;
+      return h2};
+    const paint=()=>{open(draw());body.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>goTo(b.dataset.u));body.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{if(live){const k=store.get('key');if(!k){toast('Open the island key from your @tiny.isle DM to vote.');return}try{await rpc('ti_vote',{p_key:k,p_party:+b.dataset.v})}catch(e){toast('Vote failed: '+e.message);return}}store.set('vote',+b.dataset.v);const m=store.get('me');if(m){const r=residents.find(x=>x.u===m.u);if(r){r.vote=+b.dataset.v;TI.setResidents(residents)}TI.setOverride(m.u,{leisure:'rally'})}toast(m?'Vote saved. Your character will be at this rally tonight.':'Vote saved. Move in to send your character to the rally.');paint()})};
+    paint();
+  }
+  // ---------- city ----------
+  const CONSENT='v1-2026-12';
+  const REQ=[['Cinema',366],['Aquarium',240],['Night club',198],['Water park',171],['Bowling',133],['Ferris wheel 2',97]];
+  let liveReq=null;
+  function cityPanel(){
+    if(live&&!cityPanel.busy){cityPanel.busy=1;rpc('ti_requests_top').then(r=>{liveReq=r.map(x=>[x.name,x.votes])}).catch(()=>{liveReq=liveReq||[]}).finally(()=>{cityPanel.busy=0;if(!sheet.hidden&&sheetMode===null&&body.querySelector('#reqSec'))cityPanelDraw()});}
+    cityPanelDraw();
+  }
+  function cityPanelDraw(){
+    const S=TI.stats(TI.t);
+    let h=head('Island plan',`${fmt(S.pop)} ${S.pop===1?'resident':'residents'} · ${fmt(S.homes)} ${S.homes===1?'home':'homes'} built`);
+    h+=`<div class="sec"><h3>Being built now</h3>${S.building.length?S.building.map(b=>`<div class="row2"><span>${esc(b.n)}</span><span>${Math.round(b.p*100)}%</span></div>`).join(''):'<p class="note">No big projects right now. New homes go up after every train.</p>'}</div>`;
+    h+=`<div class="sec"><h3>Unlocks next</h3>${S.upcoming.length?S.upcoming.map(u=>`<div class="row2"><span>${esc(u.n)}</span><span class="sub">at ${fmt(u.pop)} residents</span></div>`).join(''):'<p class="note">Everything in the first plan is open.</p>'}</div>`;
+    const RQ=live?(liveReq||[]):REQ;
+    h+=`<div class="sec" id="reqSec"><h3>Most requested in comments</h3>${live&&!liveReq?'<p class="note">Loading…</p>':RQ.length?RQ.map(([n,c],k)=>`<div class="row2"><span>${k+1}. ${esc(n)}</span><span class="sub">${fmt(c)} ${c===1?'comment':'comments'}</span></div>`).join(''):'<p class="note">No requests yet. Be the first!</p>'}<p class="note">Comment the building you want under any @tiny.isle post. The top request becomes the next construction site.${live?'':' Sample counts.'}</p></div>`;
+    h+=`<div class="sec"><h3>Open places</h3><div class="list">${S.open.map(n=>`<button>${esc(n)}</button>`).join('')}</div></div>`;
+    open(h);
+  }
+  // ---------- join ----------
+  function joinFlow(step=1,data={}){
+    if(step===1){open(head('Move to Tiny Isle','Step 1 of 3 · your Instagram name')+`<form id="f1" class="sec"><input class="inp" id="ig" placeholder="your.instagram.name" value="${esc(data.u||'')}" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Instagram username"><div class="note" id="igErr">This name will float above your character.</div><div class="btns"><button class="btn coral" type="submit">Continue</button></div></form>`);
+      $('ig').focus();$('f1').onsubmit=e=>{e.preventDefault();const u=$('ig').value.trim().replace(/^@/,'').toLowerCase();if(!/^[a-z0-9._]{1,30}$/.test(u)){$('igErr').textContent='Use letters, numbers, dots and underscores (max 30).';$('igErr').style.color='#d62828';return}
+        if(TI.byName(u)>=0&&!(store.get('me')||{}).u){$('igErr').textContent='@'+u+' already lives here. Search for it to find your character.';$('igErr').style.color='#d62828';return}joinFlow(2,{u})};return}
+    if(step===2){open(head('Pick your job','Step 2 of 3 · @'+esc(data.u))+`<div class="chips" id="jobs">${window.TI_JOBS.map(j=>`<button class="chip" data-j="${esc(j)}">${esc(j)}</button>`).join('')}</div><p class="note">If your workplace isn't built yet, you'll help on the construction sites until it opens.</p>`);
+      body.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>joinFlow(2.5,{...data,job:b.dataset.j}));return}
+    if(step===2.5){open(head('Before you board','@'+esc(data.u)+' · '+esc(data.job))+`<p>Your <b>Instagram username</b>, your <b>job</b> and <b>what your character does</b> on the island (including make-believe island stories) are shown publicly on this site and in Tiny Isle videos on Instagram, TikTok and YouTube. Our servers are in the EU, so your data is stored outside Türkiye.</p>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:12px 0"><input type="checkbox" id="ok" style="width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--coral)"><span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> / <a href="privacy.html#kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> and I agree to the <a href="privacy.html#riza" target="_blank" rel="noopener">Açık Rıza Metni</a>. I am old enough to use Instagram.</span></label>
+      <div class="btns"><button class="btn coral" id="goCode" disabled style="opacity:.5">Get my boarding code</button></div><p class="note">You can leave any time: DM “leave” to @tiny.isle.</p>`);
+      $('ok').onchange=()=>{$('goCode').disabled=!$('ok').checked;$('goCode').style.opacity=$('ok').checked?1:.5};$('goCode').onclick=()=>{if($('ok').checked)joinFlow(3,{...data,consent:CONSENT})};return}
+    if(step===3&&live&&!data.code){open(head('Your boarding code','Getting a seat on the train…'));rpc('ti_request_code',{p_username:data.u,p_job:data.job,p_consent:data.consent||CONSENT}).then(c=>joinFlow(3,{...data,code:c})).catch(e=>{open(head('Could not get a code',esc(/already/.test(e.message)?'@'+data.u+' already lives on Tiny Isle. Search for it to find your character.':'Please try again in a minute.'))+'<div class="btns"><button class="btn" id="again">Try again</button></div>');$('again').onclick=()=>joinFlow(1,data)});return}
+    if(step===3){const code=data.code||'ISLE-'+(10000+Math.floor(Math.random()*90000));const S=TI.stats(TI.t);
+      open(head('Your boarding code','Step 3 of 3 · @'+esc(data.u)+' · '+esc(data.job))+`<div class="code" id="code">${code}</div><ol class="steps"><li>Follow <b>@tiny.isle</b> on Instagram</li><li>Send this code to @tiny.isle in a DM</li><li>Board the ${hm(S.next)} train tonight</li></ol><div class="btns"><button class="btn" id="cp">Copy code</button><a class="btn alt" href="https://instagram.com/tiny.isle" target="_blank" rel="noopener" style="text-decoration:none">Open Instagram</a></div>${live?'<p class="note">After your DM, @tiny.isle replies with your private island key.</p>':'<div class="sec"><button class="btn coral" id="pv" style="width:100%">Preview: watch yourself arrive</button><p class="note">The preview runs on this device only. In the live game, your DM confirms that you follow @tiny.isle and puts you on the next train.</p></div>'}`);
+      $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Code copied')}catch(e){toast('Copy failed, write it down: '+code)}};
+      if($('pv'))$('pv').onclick=()=>{const t=S.next;store.set('me',{u:data.u,job:data.job,t});residents=residents.filter(r=>r.u!==data.u);residents.push({u:data.u,job:data.job,t,v:false});TI.setResidents(residents);TI.setMe(data.u);
+        TI.setTime(t-25e3);setSpd(1);const st=TI.station;TI.flyTo(st.x+4,st.z-4,70,1.25,0.62);close();
+        setTimeout(()=>{const i=TI.byName(data.u);if(i>=0){TI.select(i);TI.follow(i)}},26e3);toast('Your train is pulling in…')}}
+  }
+  function toast(m,btn,fn){const t=$('toast');t.innerHTML=`<span>${esc(m)}</span>${btn?`<button>${esc(btn)}</button>`:''}`;t.hidden=false;if(btn)t.querySelector('button').onclick=()=>{t.hidden=true;fn()};clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,btn?7000:3200)}
+  window.TI_TOAST=toast;
+
+  // ---------- sound: generated waves, gulls and sirens (no files) ----------
+  const Sound={ctx:null,on:false,start(){if(this.on||!settings.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;const c=this.ctx||(this.ctx=new A());c.resume();this.on=true;
+      if(!this.g){const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){b=0.985*b+0.015*(Math.random()*2-1);d[i]=b*3}
+        const src=c.createBufferSource();src.buffer=buf;src.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=700;this.g=c.createGain();this.g.gain.value=0;src.connect(f).connect(this.g).connect(c.destination);src.start();
+        this.sir=c.createOscillator();this.sir.type='triangle';this.sg=c.createGain();this.sg.gain.value=0;this.sir.connect(this.sg).connect(c.destination);this.sir.start();this.loop()}}catch(e){}},
+    stop(){this.on=false;if(this.g)this.g.gain.value=0;if(this.sg)this.sg.gain.value=0},
+    gull(){const c=this.ctx;const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';const t=c.currentTime;o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(800,t+0.25);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.025,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);o.connect(g).connect(c.destination);o.start(t);o.stop(t+0.32)},
+    loop(){if(!this.ctx)return;const c=this.ctx,cam=TI.camNow,d=cam.dist,tt=c.currentTime;
+      if(this.on){this.g.gain.setTargetAtTime((0.05+0.04*Math.sin(tt*0.6))*Math.max(0.25,Math.min(1,250/d)),tt,0.3);
+        const s=(TI.story.sirens||[]).map(v=>Math.hypot(v.x-cam.tx,v.z-cam.tz)).sort((a,b)=>a-b)[0];const near=s!==undefined?Math.max(0,1-(s+d*0.4)/220):0;
+        this.sg.gain.setTargetAtTime(near*0.05,tt,0.1);this.sir.frequency.setTargetAtTime(Math.sin(tt*5)>0?880:660,tt,0.02);
+        if(Math.random()<0.012&&d<300)this.gull()}
+      setTimeout(()=>this.loop(),120)}};
+  const kick=()=>{Sound.start();removeEventListener('pointerdown',kick)};addEventListener('pointerdown',kick);
+
+  // ---------- wiring ----------
+  $('bJoin').onclick=()=>joinFlow(1);$('bVote').onclick=electionPanel;$('bCity').onclick=cityPanel;$('bFeed').onclick=feedPanel;$('bFav').onclick=favPanel;$('bProfile').onclick=profilePanel;$('bPhoto').onclick=photo;
+  $('trainChip').onclick=()=>{const st=TI.station;TI.flyTo(st.x+4,st.z-4,90,1.25,0.62)};
+  $('wJoin').onclick=()=>{store.set('seen',1);$('welcome').hidden=true;joinFlow(1)};$('wLook').onclick=()=>{store.set('seen',1);$('welcome').hidden=true};
+  $('unfollow').onclick=()=>TI.unfollow();
+  langBtns();
+  const q=$('q'),sug=$('sug'),reg=$('regions');
+  const drawRegions=()=>{const R=TI.regionInfo();reg.innerHTML=R.map((r,k)=>`<button data-k="${k}" class="${r.open?'':'lock'}">${esc(r.n)}${r.open?'':`<small>${r.pop?'🔒 at '+fmt(r.pop)+' residents':'🔒 not built yet'}</small>`}</button>`).join('');
+    reg.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.k];if(!r.open){toast(r.pop?`${r.n} opens at ${fmt(r.pop)} residents.`:`${r.n} isn't built yet. It grows as more people move in.`);return}TI.goRegion(+b.dataset.k);reg.hidden=true})};
+  $('bRegions').onclick=()=>{if(reg.hidden)drawRegions();reg.hidden=!reg.hidden;sug.hidden=true};
+  const findNow=()=>{const r=TI.find(q.value);if(r[0]){goTo(r[0]);sug.hidden=true;q.value='';q.blur()}else if(q.value.trim())toast('No resident called '+q.value.trim())};
+  q.oninput=()=>{const r=TI.find(q.value);sug.hidden=!r.length;reg.hidden=true;sug.innerHTML=r.map(u=>`<button data-u="${esc(u)}">@${esc(u)}</button>`).join('');sug.querySelectorAll('button').forEach(b=>b.onclick=()=>{goTo(b.dataset.u);sug.hidden=true;q.value='';q.blur()})};
+  q.onkeydown=e=>{if(e.key==='Enter')findNow()};$('find').onclick=findNow;
+  function setSpd(v){document.querySelectorAll('#spd button').forEach(b=>b.classList.toggle('on',+b.dataset.s===v));if(v===1){const t=TI.t;TI.setSpeed(1);TI.setTime(t)}else TI.setSpeed(v)}
+  document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>setSpd(+b.dataset.s));
+  $('day').oninput=()=>{setDay(+$('day').value);TI.flyTo(-10,30,ovD(),0.55,0.85)};
+  $('trainNow').onclick=()=>{const S=TI.stats(TI.t);TI.setTime(S.next-25e3);const st=TI.station;TI.flyTo(st.x+4,st.z-4,80,1.25,0.62)};
+  $('prevToggle').onclick=()=>{const p=$('preview');p.classList.toggle('min');$('prevToggle').textContent=p.classList.contains('min')?'Show':'Hide'};
+  const ov=store.get('ov');if(mine&&ov)TI.setOverride(mine.u,ov);
+  const v=store.get('vote');if(mine&&v!==null&&!ov)TI.setOverride(mine.u,{leisure:'rally'});
+  if(p0.get('day'))setDay(+p0.get('day'),p0.get('h')?+p0.get('h'):undefined);
+  window.TI_APP={watch,feedPanel,residentCard,setDay,toast};
+}
+}
+</script>
+</body>
+</html>

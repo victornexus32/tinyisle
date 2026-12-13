@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tiny Isle · Yönetici</title>
+<style>
+:root{--ink:#16324f;--soft:#5b6f86;--card:#fffdf8;--coral:#ff6b4a;--line:#eadfcb;--ok:#2e7d32}
+*{box-sizing:border-box}
+body{margin:0;background:#e9f6fb;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Nunito,sans-serif;color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:14px 12px 60px}
+h1{font-size:22px;margin:6px 0 2px}h2{font-size:17px;margin:0 0 8px}
+.sub{color:var(--soft);font-size:13.5px;font-weight:600}
+.card{background:var(--card);border-radius:16px;box-shadow:0 4px 16px rgba(16,40,70,.1);padding:14px;margin-top:12px}
+input,select{width:100%;height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;font:600 16px system-ui,sans-serif;color:var(--ink);background:#fff}
+button{font:700 15px system-ui,sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;background:var(--ink);color:#fff}
+button.alt{background:#fff;color:var(--ink);border:2px solid var(--line)}button.coral{background:var(--coral)}button:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.item{border-top:1px dashed var(--line);padding:12px 0}
+.item b{font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px;background:#eef6f8;margin-left:4px}
+.tag.warn{background:#ffe8e0}
+.msg{white-space:pre-wrap;background:#fff3df;border:2px dashed #f5c98a;border-radius:12px;padding:10px;font-size:14px;margin:8px 0}
+label.ck{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14.5px;margin:8px 0}
+label.ck input{width:22px;height:22px;flex:none}
+a{color:#1f6f8b;font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Tiny Isle · Yönetici</h1>
+<div class="sub">DM'den gelen kodları onaylama (Meta otomatik onayı açılana kadar)</div>
+
+<div class="card" id="login" hidden>
+<h2>Yönetici anahtarı</h2>
+<input id="tok" placeholder="Anahtarı yapıştır" autocomplete="off">
+<div class="row" style="margin-top:8px"><button id="saveTok">Kaydet</button></div>
+</div>
+
+<div id="app" hidden>
+<div class="card">
+<h2>1. Kodu bul</h2>
+<input id="q" placeholder="DM'deki kodu ya da kullanıcı adını yaz (örn. ISLE-12345)" autocomplete="off" autocapitalize="characters">
+<div class="sub" style="margin-top:6px" id="count"></div>
+<div id="list"></div>
+</div>
+
+<div class="card">
+<h2>DM komutları</h2>
+<div class="sub">Biri "leave", "no stories" ya da "stories ok" yazarsa:</div>
+<input id="cu" placeholder="kullanıcı adı" style="margin-top:8px" autocapitalize="off" autocomplete="off">
+<div class="row" style="margin-top:8px;flex-wrap:wrap">
+<button class="alt" data-a="no_stories">Hikâyelerden çıkar</button><button class="alt" data-a="stories_ok">Hikâyelere geri al</button><button class="coral" data-a="leave">Adadan çıkar</button>
+</div>
+<div class="msg" id="cmdMsg" hidden></div>
+</div>
+<div class="card">
+<h2>Bina istekleri (yorumlar)</h2>
+<div class="sub">Gönderi yorumlarında istenen binaları say ve buraya gir. Sitedeki "Most requested" listesi buradan gelir. İngilizce yaz (örn. Cinema).</div>
+<div class="row" style="margin-top:8px"><input id="rn" placeholder="Bina adı" autocomplete="off" style="flex:2"><input id="rc" type="number" inputmode="numeric" value="1" style="flex:1"></div>
+<div class="row" style="margin-top:8px"><button id="radd">Ekle</button></div>
+<div id="rlist" style="margin-top:6px"></div>
+</div>
+<p class="sub" style="text-align:center;margin-top:16px"><a href="#" id="logout">Bu cihazdan çıkış yap</a></p>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+const API='https://cwtexvsagifbbuiiyuou.supabase.co/rest/v1/rpc/', KEY='sb_publishable_p_JMe-nTq-1FkrWmabjwrQ_UmLdNdCv', SITE=location.origin+location.pathname.replace(/\/admin(\.html)?$/,'').replace(/\/$/,'');
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem('tiadmin_'+k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem('tiadmin_'+k):localStorage.setItem('tiadmin_'+k,v)}catch(e){}}};
+if(location.hash.startsWith('#a-')){store.set('tok',location.hash.slice(3));history.replaceState(null,'',location.pathname)}
+let TOK=store.get('tok'), pending=[];
+async function rpc(fn,args){const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOK,...args})});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||('HTTP '+r.status));return j}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+' dk önce':m<1440?Math.round(m/60)+' sa önce':Math.round(m/1440)+' gün önce'};
+const welcome=(u,job,train,key)=>{const when=new Date(train).toLocaleString('en-GB',{timeZone:'Europe/Istanbul',weekday:'long',hour:'2-digit',minute:'2-digit'});
+  return `Welcome aboard, @${u}! 🚆 You're on the ${when} train to Tiny Isle. You'll live here as a ${job}.\n\nYour private island key (vote for mayor, decide where you go):\n${SITE}/#k-${key}\n\nDon't share this link.`};
+async function load(){try{pending=await rpc('ti_admin_pending',{});draw()}catch(e){if(/denied/.test(e.message)){store.set('tok',null);TOK=null;show();toast('Anahtar yanlış')}else toast('Yüklenemedi: '+e.message)}}
+function draw(){const q=$('q').value.trim().toUpperCase().replace(/^@/,''), L=pending.filter(p=>!q||p.code.includes(q)||p.username.toUpperCase().includes(q));
+  $('count').textContent=`${pending.filter(p=>!p.lives_here).length} kod onay bekliyor`;
+  $('list').innerHTML=L.slice(0,40).map((p,k)=>`<div class="item" data-k="${pending.indexOf(p)}"><div><b>${esc(p.code)}</b> · @${esc(p.username)} <span class="tag">${esc(p.job)}</span>${p.lives_here?'<span class="tag warn">zaten adada</span>':''}${p.consent?'':'<span class="tag warn">onay metni yok</span>'}</div>
+    <div class="sub">${ago(p.created_at)} · <a href="https://instagram.com/${encodeURIComponent(p.username)}" target="_blank" rel="noopener">Instagram profilini aç</a></div>
+    ${p.lives_here?'':`<label class="ck"><input type="checkbox" class="f"> Bu kodu @${esc(p.username)} DM'den attı ve @tiny.isle'ı takip ediyor</label><button class="ap" disabled>Onayla ve trene bindir</button>`}<div class="out"></div></div>`).join('')||'<p class="sub">Eşleşen kod yok.</p>';
+  $('list').querySelectorAll('.item').forEach(el=>{const p=pending[+el.dataset.k],f=el.querySelector('.f'),b=el.querySelector('.ap');if(!f)return;f.onchange=()=>b.disabled=!f.checked;
+    b.onclick=async()=>{b.disabled=true;try{const r=(await rpc('ti_admin_approve',{p_code:p.code}))[0];p.lives_here=true;const m=welcome(r.username,r.job,r.train,r.island_key);
+      el.querySelector('.out').innerHTML=`<div class="sub" style="color:var(--ok);margin-top:6px">✓ @${esc(r.username)} bu akşamki trende. Şu mesajı DM'den cevap olarak gönder:</div><div class="msg">${esc(m)}</div><div class="row"><button class="cp">Mesajı kopyala</button><a href="https://ig.me/m/${encodeURIComponent(r.username)}" target="_blank" rel="noopener">DM'i aç</a></div>`;
+      el.querySelector('.cp').onclick=async()=>{try{await navigator.clipboard.writeText(m);toast('Kopyalandı')}catch(e){toast('Kopyalanamadı, elle seç')}};f.closest('label').remove();b.remove();$('count').textContent=`${pending.filter(p=>!p.lives_here).length} kod onay bekliyor`}
+    catch(e){b.disabled=false;toast(/already/.test(e.message)?'Zaten adada':'Hata: '+e.message)}}});
+}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const u=$('cu').value.trim();if(!u)return toast('Kullanıcı adı yaz');
+  if(b.dataset.a==='leave'&&!confirm('@'+u.replace(/^@/,'')+' adadan çıkarılsın mı? Kaydı 30 gün sonra silinir.'))return;
+  try{const r=await rpc('ti_admin_set',{p_username:u,p_action:b.dataset.a});const reply={leave:`Done, @${r}. Your character has left Tiny Isle. Send a new code any time to come back. 👋`,no_stories:`Got it, @${r}. Your character stays out of island stories from now on.`,stories_ok:`You're back in the stories, @${r}! 🎬`}[b.dataset.a];
+    $('cmdMsg').hidden=false;$('cmdMsg').textContent='✓ Yapıldı. Cevap:\n\n'+reply;$('cu').value=''}catch(e){toast(/not a resident/.test(e.message)?'Bu kişi adada değil':'Hata: '+e.message)}});
+let reqs=[];
+function drawReq(){$('rlist').innerHTML=reqs.length?reqs.map((r,k)=>`<div class="item row" style="justify-content:space-between"><span><b>${esc(r.name)}</b> · ${r.votes} yorum</span><span class="row"><button class="alt" data-r="${k}" data-d="-1">−1</button><button class="alt" data-r="${k}" data-d="1">+1</button></span></div>`).join(''):'<p class="sub">Henüz istek yok. Sitede "No requests yet" yazıyor.</p>';
+  $('rlist').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>reqDo(reqs[+b.dataset.r].name,+b.dataset.d))}
+async function reqDo(n,d){try{reqs=await rpc('ti_admin_request',{p_name:n,p_delta:d});drawReq()}catch(e){toast('Hata: '+e.message)}}
+async function reqLoad(){try{const r=await fetch(API+'ti_requests_top',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'});reqs=await r.json();drawReq()}catch(e){}}
+$('radd').onclick=()=>{const n=$('rn').value.trim(),c=parseInt($('rc').value,10);if(!n)return toast('Bina adı yaz');if(!(c>0))return toast('Sayı 1 veya daha fazla olmalı');reqDo(n,c).then(()=>{$('rn').value='';$('rc').value='1'})};
+$('q').oninput=draw;
+$('saveTok').onclick=()=>{TOK=$('tok').value.trim();store.set('tok',TOK);show()};
+$('logout').onclick=e=>{e.preventDefault();store.set('tok',null);TOK=null;show()};
+function show(){$('login').hidden=!!TOK;$('app').hidden=!TOK;if(TOK){load();reqLoad()}}
+show();setInterval(()=>{if(TOK&&!document.hidden&&!$('q').value)load()},30000);
+</script>
+</body>
+</html>
